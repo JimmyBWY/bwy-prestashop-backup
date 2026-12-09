@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# bwy-backup : sauvegarde de boutiques PrestaShop (base + fichiers)
+# vers un dossier du serveur et vers Google Drive (via rclone).
+#
+# Documentation : docs/guide.md
+set -Eeuo pipefail
+
+BWY_VERSION="1.0.0"
+
+# Résout le vrai chemin du script (lien symbolique possible depuis ~/bin).
+_src="${BASH_SOURCE[0]}"
+while [ -L "$_src" ]; do
+  _dir="$(cd -P "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  case "$_src" in /*) ;; *) _src="$_dir/$_src" ;; esac
+done
+BWY_ROOT="$(cd -P "$(dirname "$_src")/.." && pwd)"
+unset _src _dir
+
+# shellcheck source=../lib/common.sh
+. "$BWY_ROOT/lib/common.sh"
+# shellcheck source=../lib/config.sh
+. "$BWY_ROOT/lib/config.sh"
+# shellcheck source=../lib/db.sh
+. "$BWY_ROOT/lib/db.sh"
+# shellcheck source=../lib/files.sh
+. "$BWY_ROOT/lib/files.sh"
+# shellcheck source=../lib/crypt.sh
+. "$BWY_ROOT/lib/crypt.sh"
+# shellcheck source=../lib/remote.sh
+. "$BWY_ROOT/lib/remote.sh"
+# shellcheck source=../lib/retention.sh
+. "$BWY_ROOT/lib/retention.sh"
+# shellcheck source=../lib/cron.sh
+. "$BWY_ROOT/lib/cron.sh"
+# shellcheck source=../lib/notify.sh
+. "$BWY_ROOT/lib/notify.sh"
+# shellcheck source=../lib/run.sh
+. "$BWY_ROOT/lib/run.sh"
+# shellcheck source=../lib/init.sh
+. "$BWY_ROOT/lib/init.sh"
+
+usage() {
+  cat <<EOF
+bwy-backup $BWY_VERSION : sauvegarde PrestaShop (base + fichiers) vers le serveur et Google Drive
+
+Usage : bwy-backup <commande> [options]
+
+Configuration
+  init                      Assistant de configuration d'un site (quoi, quand, combien en garder)
+  sites                     Liste les sites configurés
+  show                      Affiche la configuration d'un site (sans les secrets)
+  check                     Vérifie la configuration, la base, les dossiers et Google Drive
+  remote setup              Configure l'accès Google Drive (compte de service)
+  remote test               Teste l'écriture dans le dossier Drive
+  install-rclone            Télécharge rclone dans le dossier de l'outil
+
+Sauvegardes
+  run db|files|all          Lance une sauvegarde maintenant (all = base puis fichiers)
+  list [db|files]           Liste les sauvegardes locales et sur Drive
+  status                    Dernier résultat de chaque type de sauvegarde
+  prune                     Applique la rotation (nombre de sauvegardes gardées)
+  fetch <fichier>           Télécharge une sauvegarde depuis Drive vers le dossier local
+  decrypt <fichier> [sortie]  Déchiffre une sauvegarde .enc
+
+Planification
+  cron show                 Affiche les lignes cron à coller dans cPanel
+  cron install              Installe ces lignes dans la crontab de l'utilisateur
+  cron remove               Retire ces lignes de la crontab
+
+Options communes
+  --site NOM                Site à utiliser (facultatif s'il n'y en a qu'un)
+  --config FICHIER          Fichier de configuration à utiliser à la place de --site
+  -q, --quiet               N'affiche que les erreurs (pour cron)
+  -v, --verbose             Affiche le détail des commandes
+  -h, --help                Cette aide
+  --version                 Version
+
+Options de « run »
+  --local-only              Ne pas envoyer sur Google Drive
+  --no-prune                Ne pas appliquer la rotation après la sauvegarde
+  --keep                    Marque la sauvegarde « -keep » : jamais supprimée par la rotation
+  --label TEXTE             Ajoute un libellé au nom du fichier (ex. avant-maj)
+
+Options de « prune », « list »
+  --dry-run                 (prune) Montre ce qui serait supprimé sans rien supprimer
+  --local / --remote        (list, prune) Limite au dossier local ou à Drive
+
+Dossier de l'outil : \$BWY_BACKUP_HOME (par défaut ~/.bwy-backup)
+EOF
+}
+
+main() {
+  local cmd="${1:-}"
+  [ $# -gt 0 ] && shift
+  case "$cmd" in
+    ""|-h|--help|help) usage ;;
+    --version|version) echo "bwy-backup $BWY_VERSION" ;;
+    init)           cmd_init "$@" ;;
+    sites)          cmd_sites "$@" ;;
+    show)           cmd_show "$@" ;;
+    check)          cmd_check "$@" ;;
+    remote)         cmd_remote "$@" ;;
+    install-rclone) cmd_install_rclone "$@" ;;
+    run)            cmd_run "$@" ;;
+    list)           cmd_list "$@" ;;
+    status)         cmd_status "$@" ;;
+    prune)          cmd_prune "$@" ;;
+    fetch)          cmd_fetch "$@" ;;
+    decrypt)        cmd_decrypt "$@" ;;
+    cron)           cmd_cron "$@" ;;
+    *) die "Commande inconnue : $cmd (voir bwy-backup --help)" ;;
+  esac
+}
+
+main "$@"

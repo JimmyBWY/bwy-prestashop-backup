@@ -1,0 +1,59 @@
+# Configuration bwy-backup du site « eclat »
+# Exemple de configuration (normalement générée par « bwy-backup init »).
+
+SITE_NAME=eclat
+SITE_ROOT=/home2/gbru8717/eclatcosmetics
+PHP_BIN=php
+
+# --- Base de données ---
+# prestashop = identifiants lus dans app/config/parameters.php à chaque sauvegarde
+DB_SOURCE=prestashop
+DB_HOST=localhost
+DB_PORT=''
+DB_NAME=''
+DB_USER=''
+DB_PASSWORD_FILE=''
+DB_DUMP_EXTRA_OPTS=''
+
+# Fréquence : none | hourly | daily | weekly | monthly
+DB_SCHEDULE=daily
+DB_TIME=03:30
+DB_WEEKDAY=0
+DB_MONTHDAY=1
+# Nombre de sauvegardes gardées (0 = toutes)
+DB_KEEP_LOCAL=7
+DB_KEEP_REMOTE=30
+
+# --- Fichiers ---
+FILES_SCHEDULE=weekly
+FILES_TIME=04:00
+FILES_WEEKDAY=0
+FILES_MONTHDAY=1
+FILES_KEEP_LOCAL=2
+FILES_KEEP_REMOTE=8
+# yes = ne pas sauvegarder les miniatures produits (régénérables depuis le BO)
+FILES_EXCLUDE_THUMBNAILS=yes
+# Exclusions en plus des caches PrestaShop, relatives à SITE_ROOT (ex. "var/import" "*.zip")
+FILES_EXCLUDES_EXTRA=( )
+
+# --- Dossier local (hors du dossier web) ---
+LOCAL_DIR=/home2/gbru8717/backups/eclat
+COMPRESS_LEVEL=6
+USE_NICE=yes
+
+# --- Google Drive ---
+REMOTE_ENABLED=yes
+REMOTE_NAME=gdrive
+REMOTE_PATH=Backup/eclat
+# yes = les sauvegardes supprimées par la rotation passent par la corbeille Drive (30 jours)
+REMOTE_USE_TRASH=yes
+
+# --- Chiffrement ---
+ENCRYPT=yes
+ENCRYPT_PASSFILE=/home2/gbru8717/.bwy-backup/secrets/eclat.passphrase
+
+# --- Alertes ---
+NOTIFY_EMAIL=
+# failure | always | never
+NOTIFY_ON=failure
+NOTIFY_FROM=''
